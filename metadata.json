@@ -1,0 +1,6 @@
+{
+  "name": "Editoz Club Community Management Dashboard",
+  "description": "Reporting dashboard for Reddit and Quora marketing activity to track brand mentions, prompts coverage, and traction.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
