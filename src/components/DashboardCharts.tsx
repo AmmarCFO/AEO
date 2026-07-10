@@ -1,71 +1,54 @@
 import React, { useMemo, useState } from 'react';
-import { LogEntry, TARGET_PROMPTS } from '../types';
-import { getWeekStartString, formatWeekStart } from '../utils/dateHelpers';
+import { LogEntry, SeoBlogEntry, OutreachEntry, TARGET_PROMPTS } from '../types';
+import { JULY_WEEKS } from '../utils/julyData';
 import { 
   BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer 
 } from 'recharts';
-import { BarChart3, TrendingUp, Inbox, CheckCircle, AlertCircle, Sparkles, Filter, ChevronRight } from 'lucide-react';
+import { 
+  BarChart3, TrendingUp, Inbox, CheckCircle, AlertCircle, Sparkles, Filter, Users, Mail, Compass
+} from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface DashboardChartsProps {
   entries: LogEntry[];
+  seoEntries: SeoBlogEntry[];
+  outreachEntries: OutreachEntry[];
 }
 
-export const DashboardCharts: React.FC<DashboardChartsProps> = ({ entries }) => {
-  // 1. Group replies per week (Reddit vs Quora)
-  const weeklyRepliesData = useMemo(() => {
-    const groupMap: { [key: string]: { reddit: number; quora: number } } = {};
+export const DashboardCharts: React.FC<DashboardChartsProps> = ({ 
+  entries, 
+  seoEntries, 
+  outreachEntries 
+}) => {
+  // Aggregate data per July Week
+  const weeklyAggregatedData = useMemo(() => {
+    return JULY_WEEKS.map(week => {
+      // 1. Community replies:
+      const weekEntries = entries.filter(e => e.date >= week.start && e.date <= week.end);
+      const commReplies = weekEntries.filter(e => e.type === 'Reply').length;
+      
+      // 2. SEO website visitors:
+      const weekSeo = seoEntries.filter(e => e.date >= week.start && e.date <= week.end && e.status === 'Published');
+      const seoVisitors = weekSeo.reduce((acc, curr) => acc + (curr.visitors || 0), 0);
 
-    entries.forEach(entry => {
-      if (entry.type !== 'Reply') return;
-      const weekKey = getWeekStartString(entry.date);
-      if (!groupMap[weekKey]) {
-        groupMap[weekKey] = { reddit: 0, quora: 0 };
-      }
-      if (entry.platform === 'Reddit') {
-        groupMap[weekKey].reddit += 1;
-      } else {
-        groupMap[weekKey].quora += 1;
-      }
+      // 3. Outreach replies received (Replied or Link Secured):
+      const weekOutreach = outreachEntries.filter(e => e.date >= week.start && e.date <= week.end);
+      const outreachReplies = weekOutreach.filter(e => e.status === 'Replied' || e.status === 'Link Secured').length;
+      const outreachSent = weekOutreach.length;
+
+      return {
+        weekName: week.name,
+        range: week.range,
+        'Community Replies': commReplies,
+        'SEO Website Visitors': seoVisitors,
+        'Outreach Replies Received': outreachReplies,
+        'Outreach Pitches Sent': outreachSent,
+      };
     });
+  }, [entries, seoEntries, outreachEntries]);
 
-    // Sort weeks chronologically
-    return Object.keys(groupMap)
-      .sort()
-      .map(weekKey => ({
-        weekKey,
-        displayWeek: formatWeekStart(weekKey),
-        Reddit: groupMap[weekKey].reddit,
-        Quora: groupMap[weekKey].quora,
-      }));
-  }, [entries]);
-
-  // 2. Group traction per week (Total Upvotes & Comments Received)
-  const weeklyTractionData = useMemo(() => {
-    const groupMap: { [key: string]: { upvotes: number; replies: number } } = {};
-
-    entries.forEach(entry => {
-      const weekKey = getWeekStartString(entry.date);
-      if (!groupMap[weekKey]) {
-        groupMap[weekKey] = { upvotes: 0, replies: 0 };
-      }
-      groupMap[weekKey].upvotes += entry.upvotes;
-      groupMap[weekKey].replies += entry.replies;
-    });
-
-    return Object.keys(groupMap)
-      .sort()
-      .map(weekKey => ({
-        weekKey,
-        displayWeek: formatWeekStart(weekKey),
-        Upvotes: groupMap[weekKey].upvotes,
-        Replies: groupMap[weekKey].replies,
-      }));
-  }, [entries]);
-
-  // 3. Prompt Coverage data
+  // Prompt Coverage data
   const promptCoverage = useMemo(() => {
-    // Count occurrences of each prompt
     const counts: { [key: string]: number } = {};
     TARGET_PROMPTS.forEach(prompt => {
       counts[prompt] = 0;
@@ -110,169 +93,234 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ entries }) => 
   const coverageRate = Math.round((coveredPromptsCount / totalPromptsCount) * 100);
 
   // If empty state
-  if (entries.length === 0) {
+  if (entries.length === 0 && seoEntries.length === 0 && outreachEntries.length === 0) {
     return (
-      <div className="bg-[#111E36] p-10 rounded-2xl border border-slate-700/60 shadow-md text-center my-4 font-sans">
-        <div className="inline-flex p-4 bg-[#0A1428] rounded-full text-cyan-400 mb-4 animate-pulse">
-          <Inbox className="w-8 h-8" />
+      <div className="bg-[#111E36] p-12 rounded-3xl border border-slate-700/60 text-center my-8 font-sans">
+        <div className="inline-flex p-5 bg-[#0A1428] rounded-full text-cyan-400 mb-6 animate-pulse">
+          <Inbox className="w-10 h-10" />
         </div>
-        <h3 className="text-lg font-bold text-white">No community citations logged yet</h3>
-        <p className="text-sm text-slate-300 mt-2 max-w-md mx-auto leading-relaxed font-sans">
-          Start by submitting your first forum responses or new threads. Once logged, interactive charts, progress rings, and citation gap graphs will materialize here automatically.
+        <h3 className="text-2xl font-extrabold text-white">No organic signals logged yet</h3>
+        <p className="text-base text-slate-300 mt-3 max-w-xl mx-auto leading-relaxed">
+          All organic marketing metrics are currently clear. Add entries to populate visual reports, growth trends, and gaps automatically.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 font-sans">
-      {/* Chart Section Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Chart 1: Weekly Replies (Reddit vs Quora) */}
-        <div className="bg-[#111E36] p-6 rounded-2xl border border-slate-700/60 shadow-[0_4px_20px_rgba(15,23,42,0.15)] flex flex-col justify-between">
-          <div className="mb-4">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Distribution metrics</span>
-            <h3 className="text-lg font-extrabold text-white mt-1 flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-cyan-400" />
-              Weekly Replies (Reddit vs. Quora)
+    <div className="space-y-12 font-sans">
+      
+      {/* SECTION HEADER WITH SUBSTANTIAL NEGATIVE SPACE */}
+      <div className="pb-4">
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+          <BarChart3 className="w-8 h-8 text-cyan-600 flex-shrink-0" />
+          Organic Reporting & Core Signals
+        </h2>
+        <p className="text-base sm:text-lg text-slate-500 mt-2 leading-relaxed max-w-4xl">
+          Tracking the exact primary metrics that prove organic authority. This dashboard is custom tuned to measure the raw output of SEO, outreach conversations, and citation density.
+        </p>
+      </div>
+
+      {/* Grid of the two new core requested signals + community traffic */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+        
+        {/* Signal 1: SEO Blog website visitors (PRIMARY SIGNAL) */}
+        <div className="bg-[#111E36] p-8 sm:p-10 rounded-3xl border border-slate-700/60 shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex flex-col justify-between space-y-6">
+          <div>
+            <span className="text-xs sm:text-sm font-extrabold text-emerald-400 uppercase tracking-widest block">Primary SEO Traffic Signal</span>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1.5 flex items-center gap-2.5">
+              <Users className="w-6 h-6 text-emerald-400" />
+              Website Visitors via SEO Blogs
             </h3>
-            <p className="text-sm text-slate-300 mt-1">
-              Visualizes actual posts against our weekly targets (7 Reddit, 10 Quora).
+            <p className="text-sm sm:text-base text-slate-300 mt-2 leading-relaxed">
+              Calculates the raw weekly visitors generated through our published blog authority platform. Target is 1,000 weekly organic visitors.
             </p>
           </div>
 
-          <div className="h-64 w-full mt-2">
-            {weeklyRepliesData.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-700/60 rounded-xl">
-                No replies recorded to plot. Note: Threads are excluded from this chart.
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={weeklyRepliesData} margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
-                  <XAxis 
-                    dataKey="displayWeek" 
-                    tick={{ fill: '#CBD5E1', fontSize: 11, fontFamily: 'Inter, system-ui, sans-serif' }} 
-                    axisLine={{ stroke: '#334155' }}
-                    tickLine={false}
-                  />
-                  <YAxis 
-                    tick={{ fill: '#CBD5E1', fontSize: 11, fontFamily: 'Inter, system-ui, sans-serif' }} 
-                    axisLine={false}
-                    tickLine={false}
-                    allowDecimals={false}
-                  />
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'rgba(17, 30, 54, 0.95)', 
-                      border: '1px solid rgba(6, 182, 212, 0.3)', 
-                      borderRadius: '12px', 
-                      fontSize: '12px',
-                      color: '#fff',
-                      fontFamily: 'Inter, system-ui, sans-serif'
-                    }}
-                  />
-                  <Legend 
-                    wrapperStyle={{ fontSize: '12px', paddingTop: '10px', fontFamily: 'Inter, system-ui, sans-serif' }}
-                    iconType="circle"
-                  />
-                  {/* Neon Red and Neon Indigo */}
-                  <Bar dataKey="Reddit" fill="#EF4444" radius={[4, 4, 0, 0]} name="Reddit" />
-                  <Bar dataKey="Quora" fill="#6366F1" radius={[4, 4, 0, 0]} name="Quora" />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        {/* Chart 2: Weekly Traction (Upvotes & Comments) */}
-        <div className="bg-[#111E36] p-6 rounded-2xl border border-slate-700/60 shadow-[0_4px_20px_rgba(15,23,42,0.15)] flex flex-col justify-between">
-          <div className="mb-4">
-            <span className="text-xs font-bold text-fuchsia-400 uppercase tracking-wider">Engagement analytics</span>
-            <h3 className="text-lg font-extrabold text-white mt-1 flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-fuchsia-400" />
-              Weekly Citation Traction & Feedbacks
-            </h3>
-            <p className="text-sm text-slate-300 mt-1">
-              Accumulated upvotes and follow-up replies on our brand mentions. (Awaiting organic traction; currently all freshly posted citations stand at 0 upvotes and replies).
-            </p>
-          </div>
-
-          <div className="h-64 w-full mt-2">
+          <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={weeklyTractionData} margin={{ top: 10, right: 15, left: -25, bottom: 0 }}>
+              <LineChart data={weeklyAggregatedData} margin={{ top: 15, right: 15, left: -15, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
                 <XAxis 
-                  dataKey="displayWeek" 
-                  tick={{ fill: '#CBD5E1', fontSize: 11, fontFamily: 'Inter, system-ui, sans-serif' }} 
+                  dataKey="weekName" 
+                  tick={{ fill: '#94A3B8', fontSize: 13, fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }} 
                   axisLine={{ stroke: '#334155' }}
                   tickLine={false}
                 />
                 <YAxis 
-                  tick={{ fill: '#CBD5E1', fontSize: 11, fontFamily: 'Inter, system-ui, sans-serif' }} 
+                  tick={{ fill: '#94A3B8', fontSize: 12, fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }} 
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: '#0F172A', 
+                    border: '1px solid rgba(16, 185, 129, 0.4)', 
+                    borderRadius: '16px', 
+                    fontSize: '14px',
+                    color: '#fff',
+                    padding: '12px 16px',
+                    fontFamily: 'Inter, system-ui, sans-serif'
+                  }}
+                />
+                <Legend 
+                  wrapperStyle={{ fontSize: '13px', paddingTop: '15px', fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }}
+                  iconType="circle"
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="SEO Website Visitors" 
+                  stroke="#10B981" 
+                  strokeWidth={4.5} 
+                  activeDot={{ r: 8 }} 
+                  dot={{ r: 5 }} 
+                  name="Website Visitors (Actual)" 
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Signal 2: Outreach Replies Received (PRIMARY SIGNAL) */}
+        <div className="bg-[#111E36] p-8 sm:p-10 rounded-3xl border border-slate-700/60 shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex flex-col justify-between space-y-6">
+          <div>
+            <span className="text-xs sm:text-sm font-extrabold text-cyan-400 uppercase tracking-widest block">Primary Outreach Signal</span>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1.5 flex items-center gap-2.5">
+              <Mail className="w-6 h-6 text-cyan-400" />
+              Replies Received from Outreach
+            </h3>
+            <p className="text-sm sm:text-base text-slate-300 mt-2 leading-relaxed">
+              Measures our weekly email interaction health. Shows actual pitch responses (Replied & Link Secured) against total pitches sent. Target is 5 secured responses per week.
+            </p>
+          </div>
+
+          <div className="h-80 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weeklyAggregatedData} margin={{ top: 15, right: 15, left: -25, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
+                <XAxis 
+                  dataKey="weekName" 
+                  tick={{ fill: '#94A3B8', fontSize: 13, fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }} 
+                  axisLine={{ stroke: '#334155' }}
+                  tickLine={false}
+                />
+                <YAxis 
+                  tick={{ fill: '#94A3B8', fontSize: 12, fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }} 
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
                 />
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: 'rgba(17, 30, 54, 0.95)', 
-                    border: '1px solid rgba(236, 72, 153, 0.3)', 
-                    borderRadius: '12px', 
-                    fontSize: '12px',
+                    backgroundColor: '#0F172A', 
+                    border: '1px solid rgba(6, 182, 212, 0.4)', 
+                    borderRadius: '16px', 
+                    fontSize: '14px',
                     color: '#fff',
+                    padding: '12px 16px',
                     fontFamily: 'Inter, system-ui, sans-serif'
                   }}
                 />
                 <Legend 
-                  wrapperStyle={{ fontSize: '12px', paddingTop: '10px', fontFamily: 'Inter, system-ui, sans-serif' }}
+                  wrapperStyle={{ fontSize: '13px', paddingTop: '15px', fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }}
                   iconType="circle"
                 />
-                <Line type="monotone" dataKey="Upvotes" stroke="#10B981" strokeWidth={2.5} activeDot={{ r: 6 }} dot={{ r: 4 }} name="Total Upvotes" />
-                <Line type="monotone" dataKey="Replies" stroke="#D946EF" strokeWidth={2.5} activeDot={{ r: 6 }} dot={{ r: 4 }} name="Total Replies Received" />
-              </LineChart>
+                <Bar dataKey="Outreach Pitches Sent" fill="#475569" radius={[6, 6, 0, 0]} name="Pitches Sent" />
+                <Bar dataKey="Outreach Replies Received" fill="#06B6D4" radius={[6, 6, 0, 0]} name="Replies Received" />
+              </BarChart>
             </ResponsiveContainer>
           </div>
+        </div>
+
+      </div>
+
+      {/* Track 3: Community Citation Trends */}
+      <div className="bg-[#111E36] p-8 sm:p-10 rounded-3xl border border-slate-700/60 shadow-[0_8px_30px_rgb(0,0,0,0.12)] space-y-6">
+        <div>
+          <span className="text-xs sm:text-sm font-extrabold text-indigo-400 uppercase tracking-widest block">Community Density Signal</span>
+          <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1.5 flex items-center gap-2.5">
+            <Compass className="w-6 h-6 text-indigo-400" />
+            Weekly Community Outreach Replies (Reddit vs. Quora)
+          </h3>
+          <p className="text-sm sm:text-base text-slate-300 mt-2 leading-relaxed">
+            Measures our organic product citation frequency on active online advice forums. Helps build the raw contextual reference nodes AI search engines require.
+          </p>
+        </div>
+
+        <div className="h-80 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={weeklyAggregatedData} margin={{ top: 15, right: 15, left: -25, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
+              <XAxis 
+                dataKey="weekName" 
+                tick={{ fill: '#94A3B8', fontSize: 13, fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }} 
+                axisLine={{ stroke: '#334155' }}
+                tickLine={false}
+              />
+              <YAxis 
+                tick={{ fill: '#94A3B8', fontSize: 12, fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }} 
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: '#0F172A', 
+                  border: '1px solid rgba(99, 102, 241, 0.4)', 
+                  borderRadius: '16px', 
+                  fontSize: '14px',
+                  color: '#fff',
+                  padding: '12px 16px',
+                  fontFamily: 'Inter, system-ui, sans-serif'
+                }}
+              />
+              <Legend 
+                wrapperStyle={{ fontSize: '13px', paddingTop: '15px', fontWeight: 600, fontFamily: 'Inter, system-ui, sans-serif' }}
+                iconType="circle"
+              />
+              <Bar dataKey="Community Replies" fill="#6366F1" radius={[6, 6, 0, 0]} name="Citations Active" />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
       {/* Target Prompt Coverage & Gap Analyzer Section */}
-      <div className="bg-[#111E36] p-6 rounded-2xl border border-slate-700/60 shadow-[0_4px_20px_rgba(15,23,42,0.15)] font-sans">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <div>
-            <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Citation Matrix</span>
-            <h3 className="text-lg font-extrabold text-white mt-1">
+      <div className="bg-[#111E36] p-8 sm:p-10 rounded-3xl border border-slate-700/60 shadow-[0_8px_30px_rgb(0,0,0,0.12)] font-sans space-y-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div className="space-y-1.5">
+            <span className="text-xs sm:text-sm font-extrabold text-indigo-400 uppercase tracking-widest block">AI Search Optimization</span>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-white">
               Target Prompt Coverage & Gap Analyzer
             </h3>
-            <p className="text-sm text-slate-300 mt-1">
-              Ensures we cover all 25 specific high-priority search triggers to dominate AI Overviews and ChatGPT references.
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+              Dominates the 25 specific high-priority search triggers to guarantee Editoz Club appears in search engine AI Overviews (SGE) and ChatGPT advice nodes.
             </p>
           </div>
 
           {/* Quick Metrics */}
-          <div className="flex gap-4 bg-[#0A1428] p-3.5 rounded-xl border border-slate-700/60">
-            <div className="text-center px-3 border-r border-slate-700/60">
-              <div className="text-xs text-slate-300 uppercase font-bold">Coverage</div>
-              <div className="text-base font-extrabold text-teal-400 mt-0.5">{coverageRate}%</div>
+          <div className="flex gap-6 bg-[#0A1428] p-5 sm:p-6 rounded-2xl border border-slate-700/60 w-full md:w-auto justify-around">
+            <div className="text-center px-4 border-r border-slate-800">
+              <div className="text-xs text-slate-400 uppercase font-extrabold tracking-wider">Coverage</div>
+              <div className="text-xl sm:text-2xl font-black text-teal-400 mt-1">{coverageRate}%</div>
             </div>
-            <div className="text-center px-3 border-r border-slate-700/60">
-              <div className="text-xs text-slate-300 uppercase font-bold">Covered</div>
-              <div className="text-base font-extrabold text-white mt-0.5">{coveredPromptsCount}/25</div>
+            <div className="text-center px-4 border-r border-slate-800">
+              <div className="text-xs text-slate-400 uppercase font-extrabold tracking-wider">Covered</div>
+              <div className="text-xl sm:text-2xl font-black text-white mt-1">{coveredPromptsCount}/25</div>
             </div>
-            <div className="text-center px-3">
-              <div className="text-xs text-slate-300 uppercase font-bold">Gaps Left</div>
-              <div className="text-base font-extrabold text-red-400 mt-0.5">{gapPromptsCount}/25</div>
+            <div className="text-center px-4">
+              <div className="text-xs text-slate-400 uppercase font-extrabold tracking-wider">Gaps</div>
+              <div className="text-xl sm:text-2xl font-black text-red-400 mt-1">{gapPromptsCount}/25</div>
             </div>
           </div>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap gap-2 mb-5">
+        <div className="flex flex-wrap gap-3 pb-2 border-b border-slate-800">
           <button
             onClick={() => setPromptFilter('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
               promptFilter === 'all'
-                ? 'bg-indigo-600 text-white shadow-[0_0_10px_rgba(99,102,241,0.3)]'
+                ? 'bg-indigo-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]'
                 : 'bg-[#0A1428] text-slate-300 hover:bg-[#121E36] border border-slate-700/60'
             }`}
           >
@@ -281,9 +329,9 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ entries }) => 
           </button>
           <button
             onClick={() => setPromptFilter('gaps')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
               promptFilter === 'gaps'
-                ? 'bg-red-950 text-red-400 border border-red-500/50 shadow-[0_0_10px_rgba(239,68,68,0.2)]'
+                ? 'bg-red-950 text-red-400 border border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)]'
                 : 'bg-[#0A1428] text-red-400 hover:bg-[#201018] border border-red-950/50'
             }`}
           >
@@ -292,9 +340,9 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ entries }) => 
           </button>
           <button
             onClick={() => setPromptFilter('covered')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
               promptFilter === 'covered'
-                ? 'bg-teal-950 text-teal-400 border border-teal-500/50 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                ? 'bg-teal-950 text-teal-400 border border-teal-500/50 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
                 : 'bg-[#0A1428] text-teal-400 hover:bg-[#09221C] border border-teal-950/50'
             }`}
           >
@@ -304,9 +352,9 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ entries }) => 
         </div>
 
         {/* Prompt List Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[450px] overflow-y-auto pr-2 custom-scrollbar">
           {filteredPrompts.length === 0 ? (
-            <div className="col-span-2 py-10 text-center text-sm text-slate-400 bg-[#0A1428] rounded-xl border border-dashed border-slate-700/60">
+            <div className="col-span-2 py-12 text-center text-base text-slate-400 bg-[#0A1428] rounded-2xl border border-dashed border-slate-700/60">
               No target prompts match this filter.
             </div>
           ) : (
@@ -315,35 +363,35 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ entries }) => 
               return (
                 <div 
                   key={p.id}
-                  className={`p-4 rounded-xl border transition-all flex flex-col justify-between ${
+                  className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
                     isGap 
-                      ? 'border-red-500/30 bg-[#25121E]/80 hover:bg-[#341828]' 
-                      : 'border-teal-500/30 bg-[#0E2C2E]/80 hover:bg-[#123E3E]'
+                      ? 'border-red-500/20 bg-[#25121E]/60 hover:bg-[#341828]' 
+                      : 'border-teal-500/20 bg-[#0E2C2E]/60 hover:bg-[#123E3E]'
                   }`}
                 >
-                  <div className="flex justify-between items-start gap-3 mb-2">
-                    <div className="flex gap-2">
-                      <span className="text-xs text-slate-400 font-bold pt-0.5">#{p.id.toString().padStart(2, '0')}</span>
-                      <p className="text-sm font-semibold text-white leading-relaxed">{p.prompt}</p>
+                  <div className="flex justify-between items-start gap-4 mb-3">
+                    <div className="flex gap-3">
+                      <span className="text-xs sm:text-sm text-slate-400 font-extrabold pt-0.5">#{p.id.toString().padStart(2, '0')}</span>
+                      <p className="text-sm sm:text-base font-bold text-white leading-relaxed">{p.prompt}</p>
                     </div>
                     <div>
                       {isGap ? (
-                        <span className="px-2.5 py-0.5 bg-red-900 text-red-200 border border-red-500/30 rounded-lg text-[10px] font-extrabold uppercase whitespace-nowrap">
+                        <span className="px-3 py-1 bg-red-950 text-red-400 border border-red-500/30 rounded-lg text-xs font-extrabold uppercase whitespace-nowrap">
                           GAP
                         </span>
                       ) : (
-                        <span className="px-2.5 py-0.5 bg-teal-900 text-teal-200 border border-teal-500/30 rounded-lg text-[10px] font-extrabold uppercase whitespace-nowrap">
-                          {p.count} Mention{p.count > 1 ? 's' : ''}
+                        <span className="px-3 py-1 bg-teal-950 text-teal-400 border border-teal-500/30 rounded-lg text-xs font-extrabold uppercase whitespace-nowrap">
+                          {p.count} Citations
                         </span>
                       )}
                     </div>
                   </div>
 
                   {!isGap && (
-                    <div className="mt-2 w-full font-sans">
-                      <div className="w-full bg-[#0A1428] h-1.5 rounded-full overflow-hidden">
+                    <div className="mt-3 w-full">
+                      <div className="w-full bg-[#0A1428] h-2 rounded-full overflow-hidden">
                         <div 
-                          className="bg-teal-400 h-1.5 rounded-full transition-all duration-300" 
+                          className="bg-teal-400 h-2 rounded-full transition-all duration-300" 
                           style={{ width: `${p.percentage}%` }}
                         />
                       </div>

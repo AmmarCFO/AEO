@@ -18,6 +18,29 @@ export interface LogEntry {
   notes: string;
 }
 
+export interface SeoBlogEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  targetKeyword: string;
+  url: string;
+  wordCount: number;
+  status: 'Published' | 'Draft';
+  visitors?: number; // Website visitors generated
+  notes: string;
+}
+
+export interface OutreachEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  targetBlog: string;
+  authorName: string;
+  url: string; // Link to listicle/blog
+  email: string; // Contact details
+  status: 'Sent' | 'Replied' | 'Link Secured' | 'Rejected';
+  notes: string; // Pitch details/subject
+}
+
 export const TARGET_PROMPTS = [
   "Best personal branding agency in Australia",
   "Best personal brand agencies for founders",

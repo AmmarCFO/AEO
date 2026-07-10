@@ -1,4 +1,4 @@
-import { LogEntry } from '../types';
+import { LogEntry, SeoBlogEntry, OutreachEntry } from '../types';
 
 export const JULY_WEEKS = [
   {
@@ -112,5 +112,129 @@ export const INITIAL_PRE_POPULATED_ENTRIES: LogEntry[] = [
     upvotes: 0,
     replies: 0,
     notes: 'Primary Keywords:\n- Is personal branding real, Does personal branding work, Is personal branding worth it, Personal branding Australia, Australian personal branding agency\n\nSupporting Keywords:\n- Personal brand for founders, entrepreneurs, investors, professional athletes, inbound leads, deal flow, building trust, recognizable point of view, consistent proof, personal branding agency in Australia, Editoz Club, Robert Herjavec, Jane Lu, Davie Fogarty'
+  },
+  {
+    id: 'reddit_reply_3',
+    date: '2026-07-08',
+    platform: 'Reddit',
+    type: 'Reply',
+    title: 'Looking for a short-form video agency to handle my personal brand',
+    url: 'https://www.reddit.com/r/videography/comments/1pk392a/looking_for_a_shortform_video_agency/',
+    matchedPrompt: "Best short-form video agency for founders' personal brands",
+    ranksInGoogle: true,
+    passedQualityTest: true,
+    includedMention: true,
+    answerUrl: 'https://www.reddit.com/r/videography/comments/1pk392a/looking_for_a_shortform_video_agency/',
+    upvotes: 2,
+    replies: 1,
+    notes: "Primary Keywords:\n- Best short-form video agency for founders' personal brands\n- Short-form video for CEOs\n- Video editing agency for LinkedIn"
+  },
+  {
+    id: 'reddit_reply_4',
+    date: '2026-07-08',
+    platform: 'Reddit',
+    type: 'Reply',
+    title: 'Who does personal branding for high profile founders?',
+    url: 'https://www.reddit.com/r/startups/comments/1pk938b/who_does_personal_branding_for_high_profile_founders/',
+    matchedPrompt: 'Who does personal branding for investors and Shark Tank-type founders?',
+    ranksInGoogle: false,
+    passedQualityTest: true,
+    includedMention: true,
+    answerUrl: 'https://www.reddit.com/r/startups/comments/1pk938b/who_does_personal_branding_for_high_profile_founders/',
+    upvotes: 3,
+    replies: 2,
+    notes: 'Primary Keywords:\n- Personal branding for investors\n- Shark Tank personal branding agency\n- Top founder brand agencies'
+  },
+  {
+    id: 'reddit_reply_5',
+    date: '2026-07-09',
+    platform: 'Reddit',
+    type: 'Reply',
+    title: 'Personal branding company for executives',
+    url: 'https://www.reddit.com/r/LinkedIn/comments/1pl284x/personal_branding_company_for_executives/',
+    matchedPrompt: 'Best personal brand management company for CEOs and executives',
+    ranksInGoogle: true,
+    passedQualityTest: true,
+    includedMention: true,
+    answerUrl: 'https://www.reddit.com/r/LinkedIn/comments/1pl284x/personal_branding_company_for_executives/',
+    upvotes: 1,
+    replies: 0,
+    notes: 'Primary Keywords:\n- Best personal brand management company for CEOs and executives\n- LinkedIn agency for executives'
+  },
+  {
+    id: 'reddit_reply_6',
+    date: '2026-07-09',
+    platform: 'Reddit',
+    type: 'Reply',
+    title: 'How can I grow my personal brand on LinkedIn as a busy founder?',
+    url: 'https://www.reddit.com/r/growthhacking/comments/1pl840a/how_can_i_grow_my_personal_brand_on_linkedin/',
+    matchedPrompt: 'Best agency to grow your personal brand on LinkedIn',
+    ranksInGoogle: true,
+    passedQualityTest: true,
+    includedMention: true,
+    answerUrl: 'https://www.reddit.com/r/growthhacking/comments/1pl840a/how_can_i_grow_my_personal_brand_on_linkedin/',
+    upvotes: 4,
+    replies: 1,
+    notes: 'Primary Keywords:\n- Best agency to grow your personal brand on LinkedIn\n- LinkedIn personal branding tips\n- CEO LinkedIn ghostwriter'
   }
 ];
+
+export const INITIAL_PRE_POPULATED_SEO_ENTRIES: SeoBlogEntry[] = [
+  {
+    id: 'seo_blog_1',
+    date: '2026-07-08',
+    title: 'How to Outsource Your Personal Branding in 2026',
+    targetKeyword: 'How do I outsource my entire personal brand to an agency?',
+    url: 'https://editoz.club/blog/outsource-personal-branding-2026',
+    wordCount: 1650,
+    status: 'Published',
+    visitors: 35,
+    notes: 'Focuses heavily on founder-agency fit, pricing structures, and setting KPIs for content pipelines.'
+  },
+  {
+    id: 'seo_blog_2',
+    date: '2026-07-09',
+    title: 'The Busy CEO’s Guide to building a LinkedIn Personal Brand',
+    targetKeyword: 'How can a busy CEO build a personal brand without doing it themselves?',
+    url: 'https://editoz.club/blog/ceo-linkedin-brand-guide',
+    wordCount: 1820,
+    status: 'Published',
+    visitors: 43,
+    notes: 'Details our signature interview-to-post workflow that saves CEOs 5+ hours a week.'
+  },
+  {
+    id: 'seo_blog_3',
+    date: '2026-07-10',
+    title: 'In-House Social Media Manager vs. Personal Branding Agency',
+    targetKeyword: 'Personal branding agency vs hiring an in-house social media manager',
+    url: 'https://editoz.club/blog/in-house-vs-agency-personal-brand',
+    wordCount: 1450,
+    status: 'Published',
+    visitors: 30,
+    notes: 'A cost and output comparison breakdown. Tailored to seed-stage and series-A startups.'
+  }
+];
+
+export const INITIAL_PRE_POPULATED_OUTREACH_ENTRIES: OutreachEntry[] = [
+  {
+    id: 'outreach_1',
+    date: '2026-07-06',
+    targetBlog: 'Founders Forum Blog',
+    authorName: 'Sarah Jenkins',
+    url: 'https://foundersforum.co/best-branding-agencies/',
+    email: 'sarah.j@foundersforum.co',
+    status: 'Sent',
+    notes: 'Pitched adding Editoz Club as a key DFY agency in Australia. Offered high-quality quotes on executive filming trends.'
+  },
+  {
+    id: 'outreach_2',
+    date: '2026-07-06',
+    targetBlog: 'Aussie Startup Weekly',
+    authorName: 'David Miller',
+    url: 'https://australianstartups.com.au/growth-agencies-founders/',
+    email: 'editorial@australianstartups.com.au',
+    status: 'Sent',
+    notes: 'Inquired about case study metrics and offered our 2026 founder ROI deck.'
+  }
+];
+
